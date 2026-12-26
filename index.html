@@ -95,6 +95,14 @@ dt{color:var(--tenue);font-size:.84rem} dd{margin:0;font-size:.9rem;word-break:b
 pre{overflow-x:auto;background:rgba(127,127,127,.08);padding:.8rem;border-radius:8px;font-size:.76rem}
 .tag{display:inline-block;padding:.1rem .5rem;border-radius:99px;background:rgba(127,127,127,.15);font-size:.74rem}
 .avviso{background:var(--carta);border:1px solid var(--s4);border-radius:12px;padding:.7rem 1rem;margin-bottom:1rem;font-size:.86rem}
+.avanza{height:8px;border-radius:4px;background:var(--griglia);margin:.7rem 0 .2rem;overflow:hidden}
+.avanza i{display:block;height:100%;background:var(--entrate);border-radius:4px}
+.scorri{overflow-x:auto}.tm{min-width:620px}.tm th{text-align:left;font-weight:500;color:var(--tenue);font-size:.78rem;padding:.3rem .5rem .3rem 0;white-space:nowrap}.tm th.v{text-align:right}
+.tm td{padding:.42rem .5rem .42rem 0;white-space:nowrap;font-variant-numeric:tabular-nums}.tm td:last-child:not(.v),.tm th:last-child:not(.v){padding-left:.9rem}
+details summary{cursor:pointer;color:var(--entrate);font-size:.86rem;padding:.7rem 0 .2rem}
+.scelta{border:1px solid var(--bordo);border-radius:10px;padding:.8rem 1rem}.scelta dl{margin-top:.6rem}
+.scad{padding:.5rem 0;border-bottom:1px solid var(--griglia);font-size:.9rem}.scad:last-child{border-bottom:none}
+.hero .riga3 b+.nota{display:block}
 .piede{margin-top:1.5rem;font-size:.8rem;color:var(--tenue);display:flex;flex-wrap:wrap;gap:.8rem;align-items:center}
 button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--entrate);outline-offset:2px}
 .catg{display:grid;grid-template-columns:minmax(8rem,13rem) 1fr auto;gap:.3rem .8rem;align-items:center;padding:.38rem 0;border:0;border-bottom:1px solid var(--griglia);cursor:pointer;width:100%;background:none;color:inherit;font:inherit;font-size:.86rem;text-align:left}
@@ -159,7 +167,7 @@ function prepara(d){
   const M=d.movimenti.filter(a=>C[a[1]]).map(a=>{ const m={id:a[0],conto:a[1],data:a[2]||'',valuta_data:a[3]||'',importo:Number(a[4]),valuta:a[5]||'EUR',
     controparte:a[6]||'',causale:a[7]||'',categoria:a[8]||'Da classificare'}; m.nome=nome(m); m.giro=m.categoria==='Giroconto'; m.casa=m.categoria==='Acquisto casa'; return m; });
   const q=d.ultima&&d.ultima.finita?new Date(d.ultima.finita):null;
-  return {titolo:'Luca',conti:C,movimenti:M,quando:q,esito:(d.ultima&&d.ultima.esito)||[],
+  return {titolo:'Luca',conti:C,movimenti:M,quando:q,esito:(d.ultima&&d.ultima.esito)||[],mutuo:d.mutuo||null,
     generato:q?q.toLocaleDateString('it-IT')+' alle '+q.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):''};
 }
 (async function(){
@@ -190,7 +198,7 @@ const gg = s => s ? s.slice(8,10)+'/'+s.slice(5,7) : '';
 const dataLunga = s => s ? new Date(s+'T12:00:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'}) : '-';
 const nomeConto = u => C[u] ? `${C[u].banca} …${C[u].fine}` : '?';
 
-let S = { vista:'panoramica', conti:new Set(), periodo:'12', testo:'', mese:'', tipo:'', cat:'', giro:false, casa:false, limite:80 };
+let S = { vista:'panoramica', conti:new Set(), periodo:'12', testo:'', mese:'', tipo:'', cat:'', giro:false, casa:false, extra:'10000', limite:80 };
 const conta = m => !m.giro && (S.casa || !m.casa) && m.valuta==='EUR' && C[m.conto].valuta==='EUR';
 const inConti = m => !S.conti.size || S.conti.has(m.conto);
 const contiScelti = () => S.conti.size ? UID.filter(u=>S.conti.has(u)) : UID;
@@ -340,7 +348,7 @@ function legaFiltriConti(){
 function testata(){
   return `<header><div><h1>I miei conti</h1>
     <div class="sub">${D.generato?'Aggiornato il '+esc(D.generato):'In attesa del primo aggiornamento'} · ${M.length.toLocaleString('it-IT')} movimenti · ${UID.length} conti</div></div>
-    <nav class="tabs"><a href="#/" class="${S.vista==='panoramica'?'on':''}">Panoramica</a><a href="#/movimenti" class="${S.vista==='movimenti'?'on':''}">Movimenti</a></nav></header>${avvisi()}`;
+    <nav class="tabs"><a href="#/" class="${S.vista==='panoramica'?'on':''}">Panoramica</a><a href="#/movimenti" class="${S.vista==='movimenti'?'on':''}">Movimenti</a>${D.mutuo?`<a href="#/mutuo" class="${S.vista==='mutuo'?'on':''}">Mutuo</a>`:''}</nav></header>${avvisi()}`;
 }
 
 // ---------------- vista: panoramica ----------------
@@ -381,7 +389,7 @@ function panoramica(){
       <div class="h2sub">Saldo a fine mese, ricostruito dal saldo di oggi e dai movimenti. Parte da quando c'è lo storico di tutti i conti scelti.</div>
       <div id="g-saldo"></div></div>
     <div class="box"><h2>Entrate e uscite per mese</h2>
-      <div class="h2sub">Senza i giroconti fra i tuoi conti${S.casa?'':' e senza l\'acquisto della casa (mutuo erogato e saldo del prezzo)'}.</div>
+      <div class="h2sub">Senza i giroconti fra i tuoi conti${S.casa?'':' e senza l\'acquisto della casa (mutuo erogato, caparra e saldo del prezzo)'}.</div>
       <div class="legenda"><span><i style="background:var(--entrate)"></i>Entrate</span><span><i style="background:var(--uscite)"></i>Uscite</span></div>
       <div id="g-flussi"></div></div>
     <div class="box"><h2>Spese per categoria</h2><div class="h2sub">Nel periodo scelto. Tocca una categoria per vedere i movimenti.</div>${(l=>l.length?l.map(c=>`<button class="catg" data-cat="${esc(c.n)}"><span>${esc(c.n)}<br><span class="nota">${c.c} ${c.c===1?'movimento':'movimenti'}</span></span><span class="barretta" style="width:${Math.max(1,c.v/l[0].v*100)}%"></span><span class="num">${eur0(c.v)}</span></button>`).join(''):'<div class="nota">Nessuna spesa.</div>')(perCategoria(mesi))}</div>
@@ -475,11 +483,124 @@ function scheda(id){
 
 function piede(){ app.insertAdjacentHTML('beforeend','<div class="piede"><button class="chip" id="cl">Copia il link completo</button><span>Chi ha il link vede tutto. Si aggiorna da solo 3 volte al giorno: circa alle 7, 13 e 19.</span></div>');
   app.querySelector('#cl').onclick=async e=>{ const l=location.origin+location.pathname+'#k='+window.__K; try{ await navigator.clipboard.writeText(l); e.target.textContent='Link copiato'; }catch(_){ prompt('Copia il link',l); } }; }
+// ---------------- vista: mutuo ----------------
+const cent = v => Math.round(v*100);
+const piuMesi = (iso,n) => { const [y,m,d]=iso.split('-').map(Number), t=y*12+m-1+n; return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'); };
+const gma = s => s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4);
+const oggiIso = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const traGiorni = s => Math.round((new Date(s+'T12:00:00')-new Date(oggiIso()+'T12:00:00'))/864e5);
+// Ammortamento francese in centesimi, come lo calcola la banca. Con n fissa la durata, con R fissa la rata.
+function ammortamento(debito, tan, R, nMax){
+  const out=[]; let r=debito;
+  for(let k=1; r>0 && k<=nMax; k++){ const i=Math.round(r*tan/1200); let c=R-i; if(c>=r||k===nMax) c=r; r-=c; out.push({i,c,r}); }
+  return out;
+}
+const rataPer = (debito,tan,n) => { const i=tan/1200; return Math.round(debito*i/(1-Math.pow(1+i,-n))); };
+const sommaI = l => l.reduce((s,x)=>s+x.i,0);
+
+function statoMutuo(){
+  const U=D.mutuo, p=ammortamento(cent(U.capitale),U.tan,cent(U.rata),U.rate).map((x,j)=>{
+    const spese=cent(U.spese_rata)+((j%12)+1===U.mese_spese_annue?cent(U.spese_annue):0);
+    return {...x,n:j+1,data:piuMesi(U.prima_rata,j),spese,tot:x.i+x.c+spese}; });
+  // Addebiti veri: la banca scrive nella causale la scadenza della rata.
+  const pag={};
+  M.forEach(m=>{ if(m.conto!==U.conto||!m.causale.includes(U.numero)) return; const x=m.causale.match(/RATA PRESTITO.*?Scadenza del (\d\d)\/(\d\d)\/(\d{4})/i);
+    if(x) pag[x[3]+'-'+x[2]+'-'+x[1]]={m,cap:cent(+((m.causale.match(/Quota capitale ([\d.]+,\d\d)/i)||[0,'0'])[1].replace(/\./g,'').replace(',','.')))}; });
+  const oggi=oggiIso();
+  const letto=D.quando?Math.min(Date.now(),+D.quando):0;   // una rata 'manca' solo se il conto e' stato riletto dopo la scadenza
+  p.forEach(x=>{ const a=pag[x.data]; x.mov=a&&a.m;
+    x.stato = a ? (a.cap&&Math.abs(a.cap-x.c)>1 ? 'diversa' : 'pagata') : (x.data<oggi ? (letto-new Date(x.data+'T12:00:00')>5*864e5?'manca':'attesa') : 'futura'); });
+  let fatte=0; while(fatte<p.length&&p[fatte].mov) fatte++;
+  const pre={...U.preammortamento,data:U.preammortamento.data}; pre.mov=pag[pre.data]&&pag[pre.data].m;
+  const residuo=fatte?p[fatte-1].r:cent(U.capitale);
+  return {U,p,fatte,pre,residuo,prossima:p[fatte],intPagati:sommaI(p.slice(0,fatte))+(pre.mov?cent(pre.interessi):0),intResidui:sommaI(p.slice(fatte))};
+}
+
+function graficoMutuo(el,T){
+  const W=el.clientWidth||700,H=250,ml=56,mr=20,mt=14,mb=26,w=W-ml-mr,h=H-mt-mb,N=T.p.length,cap=cent(T.U.capitale)/100;
+  const val=[cap,...T.p.map(x=>x.r/100)], t=ticks(0,cap), y1=t[t.length-1], X=i=>ml+i*w/N, Y=v=>mt+h-v/y1*h;
+  const pt=(a,b)=>val.slice(a,b+1).map((v,j)=>`${X(a+j)},${Y(v)}`).join(' ');
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Debito residuo del mutuo nel tempo">`;
+  t.forEach(v=>{ s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--griglia)"/><text x="${ml-8}" y="${Y(v)+4}" text-anchor="end">${corto(v)}</text>`; });
+  const a0=+T.p[0].data.slice(0,4), a1=+T.p[N-1].data.slice(0,4), salto=w<460?3:w<700?2:1;
+  for(let a=a0+1;a<=a1;a+=salto){ const j=T.p.findIndex(x=>x.data.startsWith(a+'-01')); if(j>=0&&X(j+1)<W-mr-4) s+=`<text x="${X(j+1)}" y="${H-6}" text-anchor="middle">${a}</text>`; }
+  s+=`<polygon points="${X(0)},${Y(0)} ${pt(0,N)} ${X(N)},${Y(0)}" fill="var(--area)"/><polyline points="${pt(0,N)}" fill="none" stroke="var(--linea)" stroke-width="2"/>`;
+  s+=`<circle cx="${X(T.fatte)}" cy="${Y(val[T.fatte])}" r="6" fill="var(--linea)" stroke="var(--carta)" stroke-width="2"/><text x="${X(T.fatte)+12}" y="${Y(val[T.fatte])-8}" style="fill:var(--testo);font-weight:600">Oggi ${eur0(val[T.fatte])}</text>`;
+  s+=`<circle id="mp" r="5" fill="var(--linea)" stroke="var(--carta)" stroke-width="2" visibility="hidden"/><rect id="mh" x="${ml}" y="${mt}" width="${w}" height="${h}" fill="transparent"/></svg>`;
+  el.innerHTML=s; const g=el.querySelector('svg'), mp=g.querySelector('#mp'), mh=g.querySelector('#mh');
+  mh.addEventListener('pointermove',ev=>{ const r=g.getBoundingClientRect(), i=Math.max(0,Math.min(N,Math.round(((ev.clientX-r.left)*W/r.width-ml)/w*N)));
+    mp.setAttribute('cx',X(i)); mp.setAttribute('cy',Y(val[i])); mp.setAttribute('visibility','visible');
+    mostraTip(ev,i?`<b>Dopo la rata ${i} · ${gma(T.p[i-1].data)}</b><br>Debito: ${eur0(val[i])}<br>Restituito: ${eur0(cap-val[i])}`:`<b>Inizio · ${gma(T.U.stipula)}</b><br>Debito: ${eur0(cap)}`); });
+  mh.addEventListener('pointerleave',()=>{ mp.setAttribute('visibility','hidden'); nascondiTip(); });
+}
+
+function simula(T,euro){
+  const extra=Math.min(cent(euro),T.residuo), n=T.p.length-T.fatte, nuovo=T.residuo-extra, U=T.U, el=app.querySelector('#sim');
+  if(!(extra>0)){ el.innerHTML='<p class="nota">Scrivi un importo.</p>'; return; }
+  if(!nuovo){ el.innerHTML=`<p>Con ${eur(extra/100)} <b>chiudi il mutuo</b> e non paghi più ${eur0(T.intResidui/100)} di interessi. Alla banca si aggiungono solo gli interessi maturati dall'ultima rata.</p>`; return; }
+  const R=rataPer(nuovo,U.tan,n), A=ammortamento(nuovo,U.tan,R,n), B=ammortamento(nuovo,U.tan,cent(U.rata),n), sp=cent(U.spese_rata);
+  const fine=l=>{ const x=T.p[T.fatte+l.length-1].data; return MESI[+x.slice(5,7)-1]+' '+x.slice(0,4); }, meno=n-B.length;
+  const box=(t,sub,a,b,c)=>`<div class="scelta"><b>${t}</b><div class="nota">${sub}</div><dl><dt>Rata</dt><dd class="num">${a}</dd><dt>Ultima rata</dt><dd>${b}</dd><dt>Interessi risparmiati</dt><dd class="num pos"><b>${c}</b></dd></dl></div>`;
+  el.innerHTML=`<div class="due">${box('La rata scende','È quello che prevede il contratto',`${eur((R+sp)/100)} <span class="nota">(${eur((cent(U.rata)-R)/100)} in meno)</span>`,fine(A),eur0((T.intResidui-sommaI(A))/100))}
+    ${box('Il mutuo finisce prima','Va concordato con la banca',eur((cent(U.rata)+sp)/100)+' <span class="nota">(uguale)</span>',`${fine(B)} <span class="nota">(${meno} ${meno===1?'mese':'mesi'} prima)</span>`,eur0((T.intResidui-sommaI(B))/100))}</div>
+    <p class="nota">Il debito scenderebbe a ${eur(nuovo/100)}. Nessuna commissione: serve una richiesta scritta alla banca almeno 15 giorni prima.</p>`;
+}
+
+function mutuo(){
+  if(!D.mutuo){ app.innerHTML=testata()+'<div class="box">I dati del mutuo non sono disponibili.</div>'; return; }
+  const T=statoMutuo(), {U,p}=T, cap=cent(U.capitale), rest=cap-T.residuo, x=T.prossima, conto=C[U.conto], perc=rest/cap*100;
+  const manca=p.filter(r=>r.stato==='manca'), div=p.filter(r=>r.stato==='diversa'), note=[];
+  if(manca.length) note.push(`<b>Rata del ${gma(manca[0].data)}:</b> non trovo l'addebito sul conto. Controlla nell'app di BPER.`);
+  if(div.length) note.push(`<b>Rata del ${gma(div[0].data)}:</b> la quota di capitale è diversa dal piano. Se hai fatto un rimborso anticipato, il piano va aggiornato.`);
+  const gx=x?traGiorni(x.data):null;
+  if(x&&gx<=10&&conto&&conto.saldo!=null&&cent(conto.saldo)<x.tot) note.push(`<b>Attenzione:</b> sul conto BPER ci sono ${eur(conto.saldo)}, meno della rata di ${eur(x.tot/100)} del ${gma(x.data)}.`);
+  const anni={}; const an=(a)=>anni[a] ||= {t:0,i:0,c:0,r:0,sp:0};
+  { const a=an(U.preammortamento.data.slice(0,4)); a.t+=cent(U.preammortamento.totale); a.i+=cent(U.preammortamento.interessi); }
+  p.forEach(r=>{ const a=an(r.data.slice(0,4)); a.t+=r.tot; a.i+=r.i; a.c+=r.c; a.r=r.r; });
+  const primo=U.stipula.slice(0,4), oneri=U.costi.filter(c=>c[2]).reduce((s,c)=>s+cent(c[1]),0);
+  const detr=a=>Math.round(Math.min(400000,anni[a].i+(a===primo?oneri:0))*.19);
+  const costi=U.costi.reduce((s,c)=>s+cent(c[1]),0), intTot=sommaI(p)+cent(U.preammortamento.interessi), speseR=p.reduce((s,r)=>s+r.spese,0)+cent(U.preammortamento.totale)-cent(U.preammortamento.interessi);
+  const dl=(k,v)=>`<dt>${k}</dt><dd class="num">${v}</dd>`, eti={pagata:'Pagata',diversa:'Importo diverso',manca:'Non trovata',attesa:'In attesa',futura:''};
+  const riga=r=>`<tr><td>${r.n}</td><td>${gma(r.data)}</td><td class="v">${eur(r.tot/100)}</td><td class="v">${eur(r.c/100)}</td><td class="v">${eur(r.i/100)}</td><td class="v">${eur(r.r/100)}</td><td>${eti[r.stato]}</td></tr>`;
+  const testaR='<tr><th>N.</th><th>Scadenza</th><th class="v">Rata</th><th class="v">Capitale</th><th class="v">Interessi</th><th class="v">Debito dopo</th><th>Stato</th></tr>';
+  app.innerHTML=testata()+(note.length?`<div class="avviso">${note.join('<br>')}</div>`:'')+`
+    <div class="hero"><div class="lab">Debito residuo</div><div class="tot num">${eur(T.residuo/100)}</div>
+      <div class="nota">${esc(U.banca)} · ${esc(U.tipo)} ${String(U.tan).replace('.',',')}% · ${eur0(cap/100)} dal ${gma(U.stipula)}</div>
+      <div class="avanza" role="img" aria-label="Restituito ${perc.toFixed(1)}%"><i style="width:${Math.max(.6,perc)}%"></i></div>
+      <div class="riga3 num">
+        <div><span class="nota">Capitale restituito</span><b>${eur(rest/100)}</b><span class="nota">${perc.toLocaleString('it-IT',{maximumFractionDigits:1})}% del totale</span></div>
+        <div><span class="nota">Rate pagate</span><b>${T.fatte} su ${p.length}</b><span class="nota">ultima: ${gma(p[p.length-1].data)}</span></div>
+        ${x?`<div><span class="nota">Prossima rata</span><b>${eur(x.tot/100)}</b><span class="nota">${gma(x.data)}${gx>=0?` · ${gx===0?'oggi':gx===1?'domani':'fra '+gx+' giorni'}`:''}</span></div>`:''}
+        <div><span class="nota">Interessi già pagati</span><b>${eur(T.intPagati/100)}</b><span class="nota">ne restano ${eur0(T.intResidui/100)}</span></div>
+      </div></div>
+    <div class="box"><h2>Come scende il debito</h2><div class="h2sub">Dopo ogni rata, fino alla fine del mutuo.</div><div id="g-mutuo"></div></div>
+    <div class="box"><h2>Ultime rate e prossime</h2><div class="h2sub">"Pagata" vuol dire che l'addebito è sul conto BPER e la quota di capitale torna con il contratto.</div>
+      <div class="scorri"><table class="tm">${testaR}
+      <tr><td>–</td><td>${gma(T.pre.data)}</td><td class="v">${eur(T.pre.totale)}</td><td class="v">${eur(0)}</td><td class="v">${eur(T.pre.interessi)}</td><td class="v">${eur(cap/100)}</td><td>${T.pre.mov?'Pagata':'Non trovata'}</td></tr>
+      ${p.slice(Math.max(0,T.fatte-3),T.fatte+3).map(riga).join('')}</table></div>
+      <details><summary>Vedi tutte le ${p.length} rate</summary><div class="scorri"><table class="tm">${testaR}${p.map(riga).join('')}</table></div></details></div>
+    <div class="box"><h2>E se restituissi una parte prima?</h2><div class="h2sub">Calcolo a partire dal debito di oggi. È una stima: la cifra esatta la dà la banca.</div>
+      <div class="filtri"><label for="ex">Importo in euro</label><input type="number" id="ex" min="0" step="500" inputmode="decimal" value="${S.extra}" style="width:9rem">${[5000,10000,20000].map(v=>`<button class="chip" data-ex="${v}">${eur0(v)}</button>`).join('')}<button class="chip" data-ex="${T.residuo/100}">Tutto</button></div>
+      <div id="sim" aria-live="polite"></div></div>
+    <div class="due">
+      <div class="box"><h2>Quanto costa in tutto</h2><div class="h2sub">Se paghi tutte le rate fino alla fine</div><dl>
+        ${dl('Capitale',eur(cap/100))}${dl('Interessi',eur(intTot/100))}${dl('Spese sulle rate',eur(speseR/100))}${U.costi.map(c=>dl(esc(c[0]),eur(c[1]))).join('')}${dl('<b>Costo oltre al capitale</b>','<b>'+eur((intTot+speseR+costi)/100)+'</b>')}</dl></div>
+      <div class="box"><h2>Date da ricordare</h2><div class="h2sub">Dal contratto di mutuo e dal rogito</div>${U.scadenze.map(s=>{ const g=traGiorni(s[0]); return `<div class="scad"><b class="num">${gma(s[0])}</b> · ${esc(s[1])}${g>=0&&g<=365?` <span class="tag">fra ${g} giorni</span>`:''}<div class="nota">${esc(s[2])}</div></div>`; }).join('')}</div>
+    </div>
+    <div class="box"><h2>Anno per anno</h2><div class="h2sub">La detrazione è il 19% degli interessi, fino a 4.000 € di spesa l'anno. Nel ${primo} contano anche istruttoria, perizia, imposta e notaio del mutuo. Spetta solo se la casa diventa abitazione principale nei termini: verificalo con il CAF.</div>
+      <div class="scorri"><table class="tm"><tr><th>Anno</th><th class="v">Pagato</th><th class="v">Capitale</th><th class="v">Interessi</th><th class="v">Debito a fine anno</th><th class="v">Detrazione stimata</th></tr>
+      ${Object.keys(anni).sort().map(a=>`<tr><td>${a}</td><td class="v">${eur(anni[a].t/100)}</td><td class="v">${eur(anni[a].c/100)}</td><td class="v">${eur(anni[a].i/100)}</td><td class="v">${eur(anni[a].r/100)}</td><td class="v">${eur0(detr(a)/100)}</td></tr>`).join('')}</table></div></div>`;
+  graficoMutuo(app.querySelector('#g-mutuo'),T);
+  const ex=app.querySelector('#ex'), fai=()=>{ S.extra=ex.value; simula(T,parseFloat(ex.value)||0); };
+  ex.oninput=fai; app.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{ ex.value=b.dataset.ex; fai(); }); fai();
+}
+
 function disegna(){
   const h=decodeURIComponent(location.hash||'');
   nascondiTip();
   if(h.startsWith('#/m/')){ S.vista='movimenti'; scheda(h.slice(4)); scrollTo(0,0); }
   else if(h.startsWith('#/movimenti')){ S.vista='movimenti'; movimenti(); }
+  else if(h.startsWith('#/mutuo')){ S.vista='mutuo'; mutuo(); }
   else { S.vista='panoramica'; panoramica(); }
   piede();
 }
@@ -488,9 +609,9 @@ addEventListener('hashchange', ()=>{ if(/k=/.test(location.hash)) location.reloa
 let letto=Date.now();
 async function rinfresca(){ if(document.hidden||Date.now()-letto<60000) return; letto=Date.now();
   try{ const n=prepara(await prendi()); if(n.generato===D.generato&&n.movimenti.length===M.length) return;
-    D=n; C=D.conti; M=D.movimenti; colora(); const a=document.activeElement; if(!a||a.id!=='f-t') disegna(); }catch(e){} }
+    D=n; C=D.conti; M=D.movimenti; colora(); const a=document.activeElement; if(!a||(a.id!=='f-t'&&a.id!=='ex')) disegna(); }catch(e){} }
 document.addEventListener('visibilitychange', rinfresca); setInterval(rinfresca, 600000);
-let rt; addEventListener('resize', ()=>{ clearTimeout(rt); rt=setTimeout(()=>{ if(S.vista==='panoramica') disegna(); },150); });
+let rt; addEventListener('resize', ()=>{ clearTimeout(rt); rt=setTimeout(()=>{ if(S.vista==='panoramica'||(S.vista==='mutuo'&&document.activeElement.id!=='ex')) disegna(); },150); });
 disegna();
 </script>
 </body></html>
