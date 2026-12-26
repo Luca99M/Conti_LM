@@ -362,9 +362,9 @@ function panoramica(){
 
   app.innerHTML = testata() + `
     <div class="hero">
-      <div class="lab">${S.conti.size?'Saldo dei conti selezionati':'Saldo totale'}</div>
+      <div class="lab">${S.conti.size?'Saldo dei conti selezionati':senza.length?'Saldo parziale':'Saldo totale'}</div>
       <div class="tot num">${conSaldo.length? eur(tot) : '—'}</div>
-      <div class="nota">${conSaldo.length? `Somma di ${conSaldo.length} conti` : 'Nessun saldo ancora letto: arriva con il primo aggiornamento'}${senza.length? ` · mancano: ${senza.map(u=>esc(nomeConto(u))).join(', ')}`:''}</div>
+      <div class="nota">${conSaldo.length? `Somma di ${conSaldo.length} ${conSaldo.length===1?'conto':'conti'}` : 'Nessun saldo ancora letto: arriva con il primo aggiornamento'}${senza.length? ` · mancano: ${senza.map(u=>esc(nomeConto(u))).join(', ')}`:''}</div>
       <div class="riga3 num">
         <div><span class="nota">Entrate questo mese</span><b class="pos">${eur0(meseCorr.e)}</b></div>
         <div><span class="nota">Uscite questo mese</span><b>${eur0(meseCorr.u)}</b></div>
