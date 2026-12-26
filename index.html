@@ -324,7 +324,7 @@ function avvisi(){
     if(g<0) out.push(`<b>${esc(nomeConto(u))}</b>: il consenso della banca è scaduto e il conto non si aggiorna più.`);
     else if(g<=30) out.push(`<b>${esc(nomeConto(u))}</b>: il consenso della banca scade fra ${g} giorni.`); });
   if(out.length) out.push('Per rinnovarlo, sul PC fai doppio clic su "2 Rinnova banche".');
-  if(D.quando && oggi-D.quando>48*36e5) out.push('I conti non si aggiornano da '+Math.floor((oggi-D.quando)/864e5)+' giorni: si aggiornano quando il PC è acceso.');
+  if(D.quando && oggi-D.quando>48*36e5) out.push('I conti non si aggiornano da '+Math.floor((oggi-D.quando)/864e5)+' giorni.');
   D.esito.filter(e=>e.errore&&C[e.conto]&&!/limite giornaliero|scaduto/.test(e.errore)).forEach(e=>out.push(`<b>${esc(nomeConto(e.conto))}</b>: ultima lettura non riuscita (${esc(e.errore).slice(0,140)}).`));
   return out.length?`<div class="avviso">${out.join('<br>')}</div>`:'';
 }
@@ -473,7 +473,7 @@ function scheda(id){
     `;
 }
 
-function piede(){ app.insertAdjacentHTML('beforeend','<div class="piede"><button class="chip" id="cl">Copia il link completo</button><span>Chi ha il link vede tutto. Si aggiorna più volte al giorno quando il PC di Luca è acceso.</span></div>');
+function piede(){ app.insertAdjacentHTML('beforeend','<div class="piede"><button class="chip" id="cl">Copia il link completo</button><span>Chi ha il link vede tutto. Si aggiorna da solo 3 volte al giorno: circa alle 7, 13 e 19.</span></div>');
   app.querySelector('#cl').onclick=async e=>{ const l=location.origin+location.pathname+'#k='+window.__K; try{ await navigator.clipboard.writeText(l); e.target.textContent='Link copiato'; }catch(_){ prompt('Copia il link',l); } }; }
 function disegna(){
   const h=decodeURIComponent(location.hash||'');
